@@ -21,7 +21,7 @@ It consists of an auto-refactoring engine that runs prepackaged, refactoring rec
 In addition to the recipes available as open-source, *Spring Application Advisor* also has access to our commercial recipes built with the expertise of the Spring team.
 
 #### How *Spring Application Advisor* works
-*Spring Application Advisor* is available as a **native CLI**.
+*Spring Application Advisor* is available as a **native CLI**. Since version 1.7, the same commands can also be run **from a Maven or Gradle build** through the *Tanzu Spring Build Plugins*, for environments where no CLI tooling can be installed.
 
 The native CLI is responsible for:
 - Updating the dependencies of a Git repository to their latest available patch versions, including the commercial patches and hotfixes of the *Spring Enterprise* subscription
@@ -35,7 +35,7 @@ It is recommended that the **CLI is integrated into the CI/CD pipeline**, so tha
 #### What you will learn in this workshop
 
 In this workshop, you will:
-- Install the Spring Application Advisor CLI
+- Install the Spring Application Advisor CLI, and learn how to run it from a Maven or Gradle build instead
 - **Patch** a Spring Boot 2.7 application to the latest available patch versions of all its dependencies
 - **Upgrade** that application all the way **to Spring Boot 4** step by step
 - Use **advanced flags** like `--squash` and `--force` to accelerate upgrades

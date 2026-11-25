@@ -45,6 +45,24 @@ ignore:
 
 For self-hosted Git servers like GitLab or GitHub Enterprise, set the `ADVISOR_SCM_HOST` environment variable (or use the `--scm-host=<host>` flag) in addition to `GIT_TOKEN_FOR_PRS`.
 
+#### Exit codes and machine-readable reports
+
+When *Application Advisor* runs across many repositories, a pipeline has to tell which of them are ready to upgrade, which are blocked, and which need attention. Since version 1.7, this no longer requires parsing the console output.
+
+The `advisor upgrade-plan get` and `advisor upgrade-plan apply` commands return distinct **exit codes**:
+
+| Code | Meaning |
+|------|---------|
+| `0` | Success, the command produced or applied an upgrade plan |
+| `10` | Missing mappings for one or more artifacts |
+| `30` | A recipe failed during the execution (also returned by `advisor patch apply`) |
+| `40` | The pull request could not be created (with `--push`) |
+| `50` | Blocked upgrades, internal dependencies need an upgrade first |
+| `60` | Excluded artifacts, no newer versions are available for some dependencies |
+| `70` | Unknown error |
+
+In addition, the commands write **JSON reports** into the `.advisor` directory of the build folder (`target` for Maven, `build` for Gradle). `upgrade-plan.json` contains the upgrade plan, Git metadata, the execution status, and the pull request details, and `patch-upgrade.json` lists the dependencies upgraded by `advisor patch apply`.
+
 #### Automatic pull requests
 
 The automatic pull requests feature informs the development team about available upgrades. After reviewing, merging the pull request triggers the default CI/CD pipeline to build and deploy the updated application.
@@ -59,7 +77,7 @@ Documentation on how to set up *Spring Application Advisor* for different CI/CD 
 - **Other SaaS CI/CD tools**: Script-based integration using `advisor build-config get` and `advisor upgrade-plan apply`
 
 For all providers, the general approach is:
-1. Ensure the Application Advisor CLI is available in the CI/CD environment
+1. Ensure the Application Advisor CLI is available in the CI/CD environment. If CLI tooling can't be installed there, run the same commands through the Maven or Gradle plugin instead, for example `./mvnw tanzu-spring:advisor -Dcommand="upgrade-plan apply --push --from-yml"`
 2. Configure Maven settings to access the Spring Commercial repository
 3. Set the `GIT_TOKEN_FOR_PRS` environment variable for pull request creation
 4. Schedule the advisor commands to run on a regular basis

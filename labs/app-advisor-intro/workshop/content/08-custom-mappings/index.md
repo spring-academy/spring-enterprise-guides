@@ -36,21 +36,14 @@ Now let's see what happens when we try to get the upgrade plan.
 advisor upgrade-plan get
 ```
 
-*Application Advisor* reports that it **cannot create an upgrade plan** because `corporate-starter` uses Spring dependencies, but has no upgrade mappings for them configured. Without those mappings it has no idea which newer versions of the library exist or what they depend on, so it stops instead of quietly leaving the library and its Java API usages behind in an unstable state.
+*Application Advisor* reports **missing upgrade mappings**, because `corporate-starter` uses Spring dependencies, but has no upgrade mappings configured. Without those mappings it has no idea which newer versions of the library exist or what they depend on, so it stops instead of quietly leaving the library and its Java API usages behind in an unstable state. For CI/CD pipelines, this situation is also reported with the exit code `10`.
 
-The same thing happens with transitive dependencies, where the report also names the artifact that pulls the unmapped project in and lists the upgrades it holds back. 
+Since version 1.7, only missing mappings of your **direct** dependencies block the plan like this. If a **transitive** dependency has no mappings, the plan is still calculated and the dependency is listed in the warnings at the bottom instead.
 ```
-The projects ["spring-framework", "reactive-streams", "cxf", "opensaml"] could not be included in the Upgrade Plan because they are used as transitive dependencies for other projects, and no upgrades are configured for them.
-Ask your administrator to configure the projects of the following dependencies:
-
-	- org.apache.wss4j:wss4j-ws-security-dom
-		uses:
-			- opensaml
-		blocking upgrades for:
-			- cxf
-			- spring-framework
-			- reactive-streams
-	...
+⚠️  Warnings:
+- There are no upgrade mappings configured for these transitive dependencies:
+      - org.example:example-library
+Please report these problems to support.broadcom.com
 ```
 
 Either way the fix is a mapping, which you write yourself for your own libraries. If the reported artifacts turn out to be dependencies used by Spring projects, it is the mappings shipped with *Application Advisor* that need fixing, so open a [support ticket](https://support.broadcom.com) for those. Until the mapping exists, you can still upgrade everything else with the `--force` flag.
@@ -93,6 +86,7 @@ cat .advisor/mappings/corporate-starter.json
 
 The mapping file describes each version of `corporate-starter` and its Spring compatibility, which Java version it requires, which Spring Boot generation it supports, and what the next version to upgrade to is.
 
+Mappings have to be kept current when new versions of a library are released. The `advisor mapping update` command (new in 1.7) scans the mapping files under the current directory and appends newly released minor versions of the libraries they reference, so that you don't have to regenerate them.
 
 
 #### Configuring the custom mapping
@@ -193,7 +187,36 @@ Here's a summary of blocker projects and potential actions to take:
 		- io.projectreactor.netty:reactor-netty-http:1.1.15
 ```
 
-Details on all of them, including the mapping snippets, are in the documentation [here](https://techdocs.broadcom.com/us/en/vmware-tanzu/spring/application-advisor/1-6/app-advisor/upgrade-plan.html).
+Details on all of them, including the mapping snippets, are in the documentation [here](https://techdocs.broadcom.com/us/en/vmware-tanzu/spring/application-advisor/1-7/app-advisor/upgrade-plan.html).
+
+#### Controlling the upgrade plan with `.advisor.yml`
+
+Version 1.7 added two ways to influence the upgrade plan of a repository in its `.advisor.yml` file.
+
+**Block specific versions** of a project or tool, for example while your build infrastructure is not ready for a new Java version. The plan stops before each blocked version and reports the reason. An organization-wide list can be provided as a JSON file with the `SPRING_ADVISOR_BLOCKED_VERSIONS_FILEPATH` environment variable.
+```yaml
+version: 1
+upgrade:
+  blocked-versions:
+    java:
+      version: "25"
+      reason: "Jenkins is not yet prepared"
+```
+
+**Ignore a restriction** that a mapping declares for another project, if you know that it does not apply to your application. Because the plan can then contain combinations the mappings don't validate, test the upgraded application carefully.
+```yaml
+version: 1
+upgrade:
+  ignore:
+    acme-boot-starter:
+      dependencies:
+        - spring-boot
+      reason: "acme-boot-starter does not release a version compatible with Spring Boot beyond 2.7.x"
+```
+
+#### Custom upgrades with AI skills
+
+OpenRewrite recipes are deterministic, but some changes depend on understanding the intent of the code. Since version 1.7, upgrade mappings can therefore also reference **skills for your coding agent**. When you run `advisor upgrade-plan apply`, *Application Advisor* unpacks the skills configured for the version being upgraded into the `.claude/skills` directory of your project, and your coding agent applies them to complete what the recipes cannot. More information is available in the documentation [here](https://techdocs.broadcom.com/us/en/vmware-tanzu/spring/application-advisor/1-7/app-advisor/hybrid-upgrade-with-ai.html).
 
 #### Providing custom mappings in production
 

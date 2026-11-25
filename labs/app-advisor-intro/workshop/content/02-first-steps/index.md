@@ -54,4 +54,62 @@ Let's start by exploring the available commands.
 advisor --help
 ```
 
-As you can see, it supports the `build-config`, `upgrade-plan`, `patch`, `mapping`, `advice`, and `recipes` commands. In this workshop, we will focus primarily on the patch and upgrade workflows.
+As you can see, it supports the `build-config`, `upgrade-plan`, `patch`, `mapping`, `advice`, and `recipe` commands. In this workshop, we will focus primarily on the patch and upgrade workflows.
+
+#### Optional: Running Application Advisor from the Maven build
+
+As mentioned in the previous section, *Spring Application Advisor* doesn't have to be installed as a CLI. The *Tanzu Spring Build Plugins* run the same commands from a Maven or Gradle build. Let's try this with our sample application.
+
+Let's declare the *Tanzu Spring Maven Plugin* in the `pom.xml` of our sample application, as shown in the previous section. We also set `advisorVersion` in the plugin configuration so the plugin runs the same *Application Advisor* version as our CLI.
+```editor:select-matching-text
+file: ~/spring-petclinic/pom.xml
+text: "<plugins>"
+description: Add the Tanzu Spring Maven Plugin to the POM
+before: 0
+after: 0
+cascade: true
+```
+```editor:replace-text-selection
+file: ~/spring-petclinic/pom.xml
+hidden: true
+text: |2
+    <plugins>
+      <plugin>
+        <groupId>com.vmware.tanzu.spring</groupId>
+        <artifactId>tanzu-spring-maven-plugin</artifactId>
+        <version>1.0.0</version>
+        <configuration>
+          <advisorVersion>1.7.2</advisorVersion>
+        </configuration>
+      </plugin>
+```
+
+{{< note >}}
+In your own environment, Maven downloads the plugin and the CLI for your operating system from the Spring Enterprise Repository. 
+{{< /note >}}
+
+Now we can use the short form of the plugin goal. Everything in `-Dcommand` is handed over to *Application Advisor*, so every `advisor` command translates to the Maven goal and the Gradle task in the same way. Let's try it with the help of the `patch apply` command.
+
+CLI:
+```bash
+advisor patch apply --help
+```
+
+Maven:
+```execute
+./mvnw tanzu-spring:advisor -Dcommand="patch apply --help"
+```
+
+Gradle:
+```bash
+./gradlew tanzuAdvisor --command="patch apply --help"
+```
+
+You get the same help as with the CLI, this time as part of the Maven build log. We will look at the `patch apply` command in detail on the next page.
+
+Let's revert the change to the `pom.xml`, so that only the changes made by *Application Advisor* show up in the next steps.
+```execute
+git checkout pom.xml
+```
+
+**For the rest of this workshop, we will use the CLI.**

@@ -35,6 +35,17 @@ The output has three parts:
 - The **steps** are the plan itself. Each step lists the projects that have to be upgraded *together*. `advisor upgrade-plan apply` always executes the first one, which is why upgrading is an iterative process.
 - **Blockers and warnings** at the bottom report dependencies that could not be aligned, and version inconsistencies that look like configuration mistakes. We will come back to them in the section about custom upgrade mappings.
 
+Since version 1.7, the upgrade plan is also written as a machine-readable JSON report to `target/.advisor/upgrade-plan.json`, so that CI/CD pipelines don't have to parse the console output.
+
+#### Upgrading Java and the build tools further
+
+By default, the plan upgrades Java and the Maven or Gradle wrapper only as far as the dependencies require, which is why *Java* is listed as `8 → 17` above. If you also want the latest Java version and build tool wrapper your dependencies allow, the `--build-tools-latest` option (new in 1.7) adds optional steps for them to the plan.
+```execute
+advisor upgrade-plan get --build-tools-latest
+```
+
+*Java* is now listed with a newer target version and the Maven wrapper appears as an additional project, with the extra steps at the end of the plan. We will stay with the default plan in this workshop.
+
 #### Why a step contains what it contains
 
 Four rules decide which projects share a step:
@@ -57,8 +68,9 @@ Some important options to be aware of:
 - `--after-upgrade-cmd`: Automatically runs a Maven goal or Gradle task after the upgrade (we will use this later)
 - `--build-tool-jvm-args` and `--build-tool-options`: Allow tweaking the JVM and build tools for larger code bases (e.g., increasing memory limits)
 - `--push`: Automatically creates a remote branch, pushes the changes, and opens a pull request
-- `--squash`: Combines multiple upgrade steps into one (we will explore this later)
+- `--squash` and `--squash-all`: Combine multiple or all upgrade steps into one (we will explore this later)
 - `--force`: Executes the full upgrade plan in one go
+- `--include-modules` and `--exclude-modules` (new in 1.7): Restrict the upgrade to specific modules of a multi-module project
 - `--from-yml`: References a `.spring-app-advisor.yml` file for enabling continuous upgrades in CI/CD
 
 For now, we will run the steps locally without the `--push` option, as pull requests require a Git provider like GitHub, GitLab, or Bitbucket.

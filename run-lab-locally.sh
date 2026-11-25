@@ -8,20 +8,23 @@
 #      files at a local web server instead of the in-cluster files server and
 #      dropping the Kubernetes-only bits (initContainers, volumes, patches, ...)
 #   2. bundle the lab's content (workshop, ...) into assets.tar, together with
-#      the Application Advisor CLI binary
+#      the Application Advisor CLI binary and the Tanzu Spring Maven plugin
 #   3. serve assets.tar on http://localhost:8082 (host.docker.internal:8082)
 #   4. deploy the workshop with `educates docker workshop deploy`
 #
-# Application Advisor CLI:
-#   In the real deployment an initContainer downloads the CLI from a Google
-#   Cloud Storage bucket and mounts it at /home/eduk8s/bin/advisor. That is not
+# Application Advisor CLI and Tanzu Spring Maven plugin:
+#   In the real deployment an initContainer downloads both from a Google Cloud
+#   Storage bucket, mounts the CLI at /home/eduk8s/bin/advisor and provides the
+#   Maven repository with the plugin to the workshop setup script. That is not
 #   possible locally (no bucket credentials, and `educates docker workshop
 #   deploy` ignores initContainers/volumes anyway). Instead, this script takes
-#   the binary from application-advisor-cli-linux.tar in the root of this
-#   repository, ships it inside assets.tar and installs it into ~/bin via a
-#   generated setup.d script.
+#   them from application-advisor-cli-linux*.tar and
+#   tanzu-spring-maven-plugin*.tar in the root of this repository (created by
+#   fetch-app-advisor-artifacts.sh), ships them inside assets.tar and installs
+#   them into ~/bin and ~/.m2/repository via a generated setup.d script.
 #
-#   Override the location of that tar with ADVISOR_CLI_TAR=/path/to/cli.tar
+#   Override the location of the tars with ADVISOR_CLI_TAR=/path/to/cli.tar
+#   and TANZU_SPRING_MAVEN_PLUGIN_TAR=/path/to/plugin.tar
 #
 # Usage:
 #   ./run-lab-locally.sh <lab>        # e.g. ./run-lab-locally.sh app-advisor-intro
@@ -74,17 +77,29 @@ if [ ! -f "$APPLY_YAML" ]; then
   exit 1
 fi
 
-# Locate the Application Advisor CLI tar (replacement for the initContainer).
+# Locate the Application Advisor CLI tar and the Tanzu Spring Maven plugin tar
+# (replacement for the initContainer). The most recent one wins if there are
+# several, e.g. from different versions.
 ADVISOR_CLI_TAR="${ADVISOR_CLI_TAR:-}"
 if [ -z "$ADVISOR_CLI_TAR" ]; then
-  for candidate in "$ROOT_DIR"/application-advisor-cli-linux*.tar; do
-    [ -f "$candidate" ] && ADVISOR_CLI_TAR="$candidate" && break
-  done
+  ADVISOR_CLI_TAR="$(ls -t "$ROOT_DIR"/application-advisor-cli-linux*.tar 2>/dev/null | head -n 1 || true)"
 fi
 if [ -z "$ADVISOR_CLI_TAR" ] || [ ! -f "$ADVISOR_CLI_TAR" ]; then
   echo "Error: no Application Advisor CLI tar found." >&2
   echo "       Expected application-advisor-cli-linux*.tar in $ROOT_DIR," >&2
   echo "       or set ADVISOR_CLI_TAR=/path/to/application-advisor-cli-linux.tar" >&2
+  echo "       ./fetch-app-advisor-artifacts.sh downloads it." >&2
+  exit 1
+fi
+TANZU_SPRING_MAVEN_PLUGIN_TAR="${TANZU_SPRING_MAVEN_PLUGIN_TAR:-}"
+if [ -z "$TANZU_SPRING_MAVEN_PLUGIN_TAR" ]; then
+  TANZU_SPRING_MAVEN_PLUGIN_TAR="$(ls -t "$ROOT_DIR"/tanzu-spring-maven-plugin*.tar 2>/dev/null | head -n 1 || true)"
+fi
+if [ -z "$TANZU_SPRING_MAVEN_PLUGIN_TAR" ] || [ ! -f "$TANZU_SPRING_MAVEN_PLUGIN_TAR" ]; then
+  echo "Error: no Tanzu Spring Maven plugin tar found." >&2
+  echo "       Expected tanzu-spring-maven-plugin*.tar in $ROOT_DIR," >&2
+  echo "       or set TANZU_SPRING_MAVEN_PLUGIN_TAR=/path/to/tanzu-spring-maven-plugin.tar" >&2
+  echo "       ./fetch-app-advisor-artifacts.sh downloads it." >&2
   exit 1
 fi
 
@@ -100,7 +115,8 @@ if [ ${#CONTENT_DIRS[@]} -eq 0 ]; then
   exit 1
 fi
 
-# The CLI binary is shipped as an extra top-level directory in the bundle.
+# The CLI binary and the Maven repository with the Tanzu Spring Maven plugin are
+# shipped as an extra top-level directory in the bundle.
 ADVISOR_DIR="advisor-cli"
 BUNDLE_DIRS=("${CONTENT_DIRS[@]}" "$ADVISOR_DIR")
 
@@ -114,6 +130,7 @@ echo "==> Lab:         $LAB"
 echo "==> Workshop id: $WORKSHOP_ID"
 echo "==> Content:     ${CONTENT_DIRS[*]}"
 echo "==> Advisor CLI: $ADVISOR_CLI_TAR"
+echo "==> Maven plugin: $TANZU_SPRING_MAVEN_PLUGIN_TAR"
 
 # --- 1. Generate the local workshop definition from the apply manifest --------
 echo "==> Generating $WORKSHOP_YAML from resources/apply/$WORKSHOP_ID.yaml"
@@ -185,10 +202,13 @@ fi
 mkdir -p "$STAGE_DIR/$ADVISOR_DIR"
 cp "$ADVISOR_BIN" "$STAGE_DIR/$ADVISOR_DIR/advisor"
 chmod +x "$STAGE_DIR/$ADVISOR_DIR/advisor"
+mkdir -p "$STAGE_DIR/$ADVISOR_DIR/maven-repository"
+tar -xf "$TANZU_SPRING_MAVEN_PLUGIN_TAR" -C "$STAGE_DIR/$ADVISOR_DIR/maven-repository"
 
-# Install the CLI into ~/bin, which is on the PATH of the session, replacing
-# what the initContainer does in the real deployment. Runs before the other
-# setup.d scripts so the CLI is there as early as possible.
+# Install the CLI into ~/bin, which is on the PATH of the session, and the
+# Tanzu Spring Maven plugin into the local Maven repository, replacing what the
+# initContainer does in the real deployment. Runs before the other setup.d
+# scripts so the CLI is there as early as possible.
 cat > "$STAGE_DIR/workshop/setup.d/00-install-advisor-cli.sh" <<'SH'
 #!/bin/bash
 # Generated by run-lab-locally.sh -- local replacement for the
@@ -209,6 +229,10 @@ fi
 mkdir -p "$HOME/bin"
 cp "$ADVISOR_SRC" "$HOME/bin/advisor"
 chmod +x "$HOME/bin/advisor"
+
+mkdir -p "$HOME/.m2/repository"
+cp -R "$(dirname "$ADVISOR_SRC")/maven-repository/." "$HOME/.m2/repository/"
+
 rm -rf "$HOME/advisor-cli"
 
 "$HOME/bin/advisor" --version

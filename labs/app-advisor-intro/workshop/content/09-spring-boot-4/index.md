@@ -12,9 +12,9 @@ advisor upgrade-plan get
 ```
 
 {{< note >}}
-**Jackson 2.x → 3.x migration not included**
-We've intentionally left the Jackson 3 upgrade out of this plan. Spring Boot 4 still supports Jackson 2.x, so your applications will work as expected without it.
-Moving to Jackson 3 can surface incompatibilities with for example the Spring Cloud Netflix stack, so we recommend handling it as a separate step after the Spring Boot 4 migration is validated. Even though the recipe is available in the tool. How to force the upgrade to Jackson 3 is documented [here](https://techdocs.broadcom.com/us/en/vmware-tanzu/spring/application-advisor/1-6/app-advisor/troubleshooting.html#why-can-i-not-upgrade-to-spring-boot-4-and-jackson-3?).
+**Jackson 2.x → 3.x migration included**
+Since version 1.7, the step to Spring Boot 4.0 also upgrades Jackson from 2.x to 3.x, and the Jackson 3 migration recipes are executed as part of it.
+Spring Boot 4 still supports Jackson 2.x, and moving to Jackson 3 can surface incompatibilities with for example the Spring Cloud Netflix stack. If you want to handle that migration separately, you can block the Jackson 3 version for your repository or your whole organization, as described [here](https://techdocs.broadcom.com/us/en/vmware-tanzu/spring/application-advisor/1-7/app-advisor/upgrade-spring-app.html#block-versions).
 {{< /note >}}
 
 The upgrade plan should show the step to upgrade to **Spring Boot 4.0**. Let's apply it!

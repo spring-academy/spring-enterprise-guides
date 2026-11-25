@@ -23,4 +23,5 @@ build
 spring-repo-mirror
 spring-recipes-offline.tar
 application-advisor-cli-linux*.tar
+tanzu-spring-maven-plugin*.tar
 labs/**/local-resources

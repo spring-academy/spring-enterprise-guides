@@ -67,3 +67,29 @@ git checkout 2.0.0 && ./mvnw install
 git checkout 3.0.0 && ./mvnw install
 cd ..
 rm -rf saa-corporate-starter-sample
+
+# 6. Make the Tanzu Spring Maven plugin available, which runs Application Advisor from the build.
+# It is commercial software, so the Maven Central mirror can't serve it. Everything it needs
+# from the Spring Enterprise repository is put into the local Maven repository instead.
+MAVEN_REPOSITORY="$HOME/.m2/repository"
+mkdir -p "$MAVEN_REPOSITORY"
+# The plugin and its modules, provided by the download-app-advisor-cli init container
+PLUGIN_MAVEN_REPOSITORY=/opt/tanzu-spring-maven-repository
+if [ -d "$PLUGIN_MAVEN_REPOSITORY" ]; then
+    cp -R "$PLUGIN_MAVEN_REPOSITORY/." "$MAVEN_REPOSITORY/"
+fi
+# The plugin resolves the CLI as a Maven artifact (a gzip-compressed tar with cli-binary/advisor,
+# despite its .tar extension) and unpacks it next to it. The archive registered here only
+# contains a launcher for the CLI that is already installed, so the session doesn't need a
+# second, readable copy of the binary.
+ADVISOR_CLI="$HOME/bin/advisor"
+ADVISOR_VERSION="$("$ADVISOR_CLI" --version | awk '{print $NF}')"
+: "${ADVISOR_VERSION:?Could not determine the version of $ADVISOR_CLI}"
+ADVISOR_ARTIFACT=application-advisor-cli-linux
+ADVISOR_ARTIFACT_DIR="$MAVEN_REPOSITORY/com/vmware/tanzu/spring/$ADVISOR_ARTIFACT/$ADVISOR_VERSION"
+LAUNCHER_DIR="$(mktemp -d)"
+mkdir -p "$ADVISOR_ARTIFACT_DIR" "$LAUNCHER_DIR/cli-binary"
+printf '#!/bin/sh\nexec "%s" "$@"\n' "$ADVISOR_CLI" > "$LAUNCHER_DIR/cli-binary/advisor"
+chmod +x "$LAUNCHER_DIR/cli-binary/advisor"
+tar -czf "$ADVISOR_ARTIFACT_DIR/$ADVISOR_ARTIFACT-$ADVISOR_VERSION.tar" -C "$LAUNCHER_DIR" cli-binary
+rm -rf "$LAUNCHER_DIR"

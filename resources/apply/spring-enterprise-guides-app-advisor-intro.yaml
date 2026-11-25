@@ -58,9 +58,16 @@ spec:
     - name: binaries
       mountPath: /home/eduk8s/bin/advisor
       subPath: advisor
+    # Maven repository with the Tanzu Spring Maven plugin, installed into ~/.m2/repository by
+    # the workshop setup script
+    - name: binaries
+      mountPath: /opt/tanzu-spring-maven-repository
+      subPath: maven-repository
+      readOnly: true
     initContainers:
-    # Fetches the advisor tarball from lab-services, which holds it behind a token that is only
-    # mounted into this init container (never into the workshop container).
+    # Fetches the advisor tarball and the Tanzu Spring Maven plugin from lab-services, which
+    # holds them behind a token that is only mounted into this init container (never into the
+    # workshop container).
     - name: download-app-advisor-cli
       image: ghcr.io/vmware-tanzu-labs/educates-base-environment:2.5.2
       imagePullPolicy: $(workshop_image_pull_policy)
@@ -78,6 +85,13 @@ spec:
           mv cli-binary/advisor ${DESTINATION_FILE_NAME}
           chmod 111 ${DESTINATION_FILE_NAME}
           rm -rf ${DESTINATION_FILE_NAME}.tar cli-binary
+          until curl -sf -H "X-Lab-Token: ${LAB_VAULT_TOKEN}" -o tanzu-spring-maven-plugin.tar http://lab-services:8080/advisor/tanzu-spring-maven-plugin.tar; do
+            echo "Waiting for lab-services to publish the Tanzu Spring Maven plugin"
+            sleep 5
+          done
+          mkdir -p maven-repository
+          tar -xvf tanzu-spring-maven-plugin.tar -C maven-repository
+          rm tanzu-spring-maven-plugin.tar
       env:
         - name: DESTINATION_FILE_NAME
           value: "advisor"
@@ -295,7 +309,8 @@ spec:
               alias /srv/files/;
             }
 
-            # Commercial software: only served to callers presenting the vault token
+            # Commercial software (advisor CLI, Tanzu Spring Maven plugin): only served to callers
+            # presenting the vault token
             location /advisor/ {
               if ($http_x_lab_token != "${LAB_VAULT_TOKEN}") {
                 return 403;
@@ -330,12 +345,17 @@ spec:
                   set -eo pipefail
                   gcloud auth activate-service-account --key-file=/creds/bucket-reader
                   gcloud storage cp "gs://${GCP_BUCKET_NAME}/${SOURCE_FILE_NAME}" /srv/private/advisor.tar
-                  chmod 644 /srv/private/advisor.tar
+                  gcloud storage cp "gs://${GCP_BUCKET_NAME}/${PLUGIN_SOURCE_FILE_NAME}" /srv/private/tanzu-spring-maven-plugin.tar
+                  chmod 644 /srv/private/advisor.tar /srv/private/tanzu-spring-maven-plugin.tar
               env:
                 - name: GCP_BUCKET_NAME
                   value: "academy-artifacts"
+                # Both files are created by fetch-app-advisor-artifacts.sh. When changing a version,
+                # change it in that script and in the workshop content as well.
                 - name: SOURCE_FILE_NAME
-                  value: "spring/binaries/application-advisor-cli-linux/application-advisor-cli-linux-1.6.7.tar" # Change also the version in the workshop content
+                  value: "spring/binaries/application-advisor-cli-linux/application-advisor-cli-linux-1.7.2.tar"
+                - name: PLUGIN_SOURCE_FILE_NAME
+                  value: "spring/binaries/tanzu-spring-maven-plugin/tanzu-spring-maven-plugin-1.0.0.tar"
               volumeMounts:
                 - name: private
                   mountPath: /srv/private

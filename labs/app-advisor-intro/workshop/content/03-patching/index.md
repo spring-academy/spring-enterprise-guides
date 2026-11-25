@@ -27,10 +27,11 @@ advisor patch apply --help
 
 Some important options to be aware of:
 - `--push`: Automatically creates a remote branch, pushes the changes, and opens a pull request
-- `--from-yml`: Reads the configuration from an `.advisor.yml` file in the repository root
 - `--scm-host`: The hostname of a self-hosted Git server like GitLab or GitHub Enterprise
+- `--skip-transitive-deps` (or `-std`, new in 1.7): Patches only the dependencies that are declared explicitly in the project and leaves transitive dependencies and dependency management sections unchanged. This is useful if your organization requires every dependency to be defined explicitly, and it also makes the command faster
+- `--include-modules` and `--exclude-modules` (new in 1.7): Restrict the patch to specific modules of a multi-module project, using exact names or wildcards such as `test-*`
 
-We will get back to `--push` and `--from-yml` in the section about continuous upgrades at the end of this workshop. For now, we run the patch locally.
+We will get back to `--push` in the section about continuous upgrades at the end of this workshop. For now, we run the patch locally.
 
 Let's patch our application!
 ```execute
@@ -42,6 +43,8 @@ This command queries the Maven repositories for every single dependency of our a
 {{< /note >}}
 
 Once it has finished, the CLI lists all the upgraded dependencies grouped by scope (compile, provided, runtime, test) with their version transitions and prints a summary like `🚀 Patch apply complete: 12 dependency(-ies) upgraded in 1 file(s).` As expected, the *Spring Boot 2.7* parent version is left untouched.
+
+Since version 1.7, the same information is also written as a machine-readable report to `target/.advisor/patch-upgrade.json`, which lists the upgraded dependencies with their old and new versions for use in CI/CD pipelines.
 
 We can discover the changes made to our code base with the Git CLI.
 ```execute

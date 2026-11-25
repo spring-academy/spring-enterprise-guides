@@ -51,6 +51,13 @@ command: git add . && git commit -m "Upgrading Spring Boot 3.1 to 3.4 (squashed)
 session: 1
 ```
 
+If you want to go all the way in one go, the `--squash-all` option (new in 1.7) squashes **all** the remaining steps of the upgrade plan into a single step, without having to count them. Let's preview what that would look like for our application.
+```execute
+advisor upgrade-plan get --squash-all
+```
+
+The plan now consists of only one step. We will not apply it, because the remaining steps are more instructive one at a time.
+
 Let's verify the application still runs correctly after all the upgrades.
 ```terminal:execute
 command: ./mvnw spring-boot:run
