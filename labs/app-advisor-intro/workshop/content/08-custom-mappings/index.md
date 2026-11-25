@@ -214,9 +214,9 @@ upgrade:
       reason: "acme-boot-starter does not release a version compatible with Spring Boot beyond 2.7.x"
 ```
 
-#### Custom upgrades with AI skills
+#### Custom upgrades with Agent Skills
 
-OpenRewrite recipes are deterministic, but some changes depend on understanding the intent of the code. Since version 1.7, upgrade mappings can therefore also reference **skills for your coding agent**. When you run `advisor upgrade-plan apply`, *Application Advisor* unpacks the skills configured for the version being upgraded into the `.claude/skills` directory of your project, and your coding agent applies them to complete what the recipes cannot. More information is available in the documentation [here](https://techdocs.broadcom.com/us/en/vmware-tanzu/spring/application-advisor/1-7/app-advisor/hybrid-upgrade-with-ai.html).
+OpenRewrite recipes are deterministic, but some changes depend on understanding the intent of the code. Since version 1.7, upgrade mappings can therefore also reference **[Agent Skills](https://agentskills.io/home) for your coding agent**. When you run `advisor upgrade-plan apply`, *Application Advisor* unpacks the skills configured for the version being upgraded into the `.claude/skills` directory of your project, and your coding agent applies them to complete what the recipes cannot. More information is available in the documentation [here](https://techdocs.broadcom.com/us/en/vmware-tanzu/spring/application-advisor/1-7/app-advisor/hybrid-upgrade-with-ai.html).
 
 #### Providing custom mappings in production
 

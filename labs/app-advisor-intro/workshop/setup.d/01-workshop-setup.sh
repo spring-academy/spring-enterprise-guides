@@ -35,7 +35,6 @@ sed -i -e 's/^sdkman_auto_answer=.*/sdkman_auto_answer=true/' \
        "$HOME/.sdkman/etc/config"
 export SDKMAN_DIR="$HOME/.sdkman"
 [[ -s "$HOME/.sdkman/bin/sdkman-init.sh" ]] && source "$HOME/.sdkman/bin/sdkman-init.sh"
-sdk offline enable
 
 # 3. Maven resolves everything through the in-cluster mirror
 mkdir -p "$HOME/.m2"
