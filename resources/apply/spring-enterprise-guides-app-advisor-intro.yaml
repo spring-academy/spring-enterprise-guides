@@ -355,7 +355,7 @@ spec:
                 - name: SOURCE_FILE_NAME
                   value: "spring/binaries/application-advisor-cli-linux/application-advisor-cli-linux-1.7.2.tar"
                 - name: PLUGIN_SOURCE_FILE_NAME
-                  value: "spring/binaries/tanzu-spring-maven-plugin/tanzu-spring-maven-plugin-1.0.0.tar"
+                  value: "spring/maven/tanzu-spring-maven-plugin/tanzu-spring-maven-plugin-1.0.0.tar"
               volumeMounts:
                 - name: private
                   mountPath: /srv/private
